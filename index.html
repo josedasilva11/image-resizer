@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Resizer - Client-Side Image Processing</title>
+    <meta name="description" content="Resize, compress, and convert images directly in your browser. Supports batch processing, multiple formats, and preset sizes.">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1><span class="icon">&#9998;</span> Image Resizer</h1>
+            <p class="subtitle">Resize, compress &amp; convert images in your browser. No uploads, fully private.</p>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Upload Area -->
+        <section id="upload-section">
+            <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload images">
+                <div class="drop-zone-content">
+                    <div class="drop-icon">&#128247;</div>
+                    <p class="drop-text">Drag &amp; drop images here</p>
+                    <p class="drop-subtext">or click to browse</p>
+                    <p class="drop-formats">PNG, JPEG, WebP, GIF, BMP, SVG</p>
+                </div>
+                <input type="file" id="file-input" accept="image/*" multiple hidden>
+            </div>
+        </section>
+
+        <!-- Image Queue (batch) -->
+        <section id="queue-section" class="hidden">
+            <div class="section-header">
+                <h2>Images (<span id="queue-count">0</span>)</h2>
+                <div class="queue-actions">
+                    <button id="btn-clear-all" class="btn btn-secondary">Clear All</button>
+                    <button id="btn-resize-all" class="btn btn-primary">Resize All</button>
+                    <button id="btn-download-all" class="btn btn-success hidden">Download All</button>
+                </div>
+            </div>
+            <div id="queue-list" class="queue-list"></div>
+        </section>
+
+        <!-- Resize Settings -->
+        <section id="settings-section" class="hidden">
+            <h2>Resize Settings</h2>
+            <div class="settings-grid">
+                <!-- Resize Mode -->
+                <div class="setting-group">
+                    <label class="setting-label">Resize Mode</label>
+                    <div class="radio-group">
+                        <label class="radio-option">
+                            <input type="radio" name="resize-mode" value="percentage" checked>
+                            <span>Percentage</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="resize-mode" value="dimensions">
+                            <span>Exact Dimensions</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="resize-mode" value="preset">
+                            <span>Preset Sizes</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Percentage -->
+                <div id="percentage-settings" class="setting-group">
+                    <label class="setting-label" for="percentage-input">Scale (%)</label>
+                    <div class="input-row">
+                        <input type="range" id="percentage-slider" min="1" max="200" value="50">
+                        <input type="number" id="percentage-input" min="1" max="500" value="50" class="input-small">
+                        <span>%</span>
+                    </div>
+                </div>
+
+                <!-- Exact Dimensions -->
+                <div id="dimensions-settings" class="setting-group hidden">
+                    <label class="setting-label">Dimensions (px)</label>
+                    <div class="input-row">
+                        <label for="width-input" class="sr-only">Width</label>
+                        <input type="number" id="width-input" placeholder="Width" min="1" max="10000" class="input-medium">
+                        <span class="dimension-x">x</span>
+                        <label for="height-input" class="sr-only">Height</label>
+                        <input type="number" id="height-input" placeholder="Height" min="1" max="10000" class="input-medium">
+                        <span>px</span>
+                    </div>
+                    <label class="checkbox-option">
+                        <input type="checkbox" id="aspect-ratio" checked>
+                        <span>Maintain aspect ratio</span>
+                    </label>
+                </div>
+
+                <!-- Presets -->
+                <div id="preset-settings" class="setting-group hidden">
+                    <label class="setting-label" for="preset-select">Preset Size</label>
+                    <select id="preset-select" class="select-input">
+                        <optgroup label="Thumbnails">
+                            <option value="150x150">Thumbnail (150x150)</option>
+                            <option value="300x300">Medium Thumb (300x300)</option>
+                        </optgroup>
+                        <optgroup label="Social Media">
+                            <option value="1080x1080">Instagram Post (1080x1080)</option>
+                            <option value="1080x1920">Instagram Story (1080x1920)</option>
+                            <option value="1200x630">Facebook Share (1200x630)</option>
+                            <option value="1500x500">Twitter Header (1500x500)</option>
+                            <option value="400x400">Twitter Profile (400x400)</option>
+                            <option value="1280x720">YouTube Thumbnail (1280x720)</option>
+                            <option value="2560x1440">YouTube Banner (2560x1440)</option>
+                            <option value="1000x1500">Pinterest Pin (1000x1500)</option>
+                            <option value="1584x396">LinkedIn Banner (1584x396)</option>
+                        </optgroup>
+                        <optgroup label="Web">
+                            <option value="1920x1080">Full HD (1920x1080)</option>
+                            <option value="1366x768">HD (1366x768)</option>
+                            <option value="800x600">Small (800x600)</option>
+                            <option value="640x480">Compact (640x480)</option>
+                        </optgroup>
+                        <optgroup label="Icons">
+                            <option value="16x16">Favicon (16x16)</option>
+                            <option value="32x32">Icon Small (32x32)</option>
+                            <option value="64x64">Icon Medium (64x64)</option>
+                            <option value="128x128">Icon Large (128x128)</option>
+                            <option value="512x512">App Icon (512x512)</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <!-- Output Format -->
+                <div class="setting-group">
+                    <label class="setting-label" for="format-select">Output Format</label>
+                    <select id="format-select" class="select-input">
+                        <option value="original">Same as original</option>
+                        <option value="image/png">PNG</option>
+                        <option value="image/jpeg">JPEG</option>
+                        <option value="image/webp">WebP</option>
+                    </select>
+                </div>
+
+                <!-- Quality -->
+                <div id="quality-settings" class="setting-group">
+                    <label class="setting-label" for="quality-input">Quality</label>
+                    <div class="input-row">
+                        <input type="range" id="quality-slider" min="1" max="100" value="85">
+                        <input type="number" id="quality-input" min="1" max="100" value="85" class="input-small">
+                        <span>%</span>
+                    </div>
+                    <p class="setting-hint">Applies to JPEG and WebP output</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Preview Section -->
+        <section id="preview-section" class="hidden">
+            <h2>Preview</h2>
+            <div class="preview-container">
+                <div class="preview-panel">
+                    <h3>Original</h3>
+                    <div class="preview-image-wrapper">
+                        <img id="preview-original" alt="Original image preview">
+                    </div>
+                    <div id="original-info" class="image-info"></div>
+                </div>
+                <div class="preview-divider">
+                    <span class="arrow">&#10132;</span>
+                </div>
+                <div class="preview-panel">
+                    <h3>Resized</h3>
+                    <div class="preview-image-wrapper">
+                        <img id="preview-resized" alt="Resized image preview">
+                    </div>
+                    <div id="resized-info" class="image-info"></div>
+                </div>
+            </div>
+            <div id="size-comparison" class="size-comparison hidden">
+                <div class="comparison-bar">
+                    <div class="comparison-original">
+                        <span id="original-size-label">Original</span>
+                    </div>
+                    <div class="comparison-resized">
+                        <span id="resized-size-label">Resized</span>
+                    </div>
+                </div>
+                <p id="savings-text" class="savings-text"></p>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>All processing happens in your browser. No images are uploaded to any server.</p>
+        </div>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
